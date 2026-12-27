@@ -181,7 +181,7 @@ func (s *Server) call(t *testing.T, ts *httptest.Server, c *testClient, method, 
 func TestAuthAndSecurityBasics(t *testing.T) {
 	s, ts := newTestServer(t)
 	status, raw := s.rawCall(t, ts, "GET", "/healthz", "", nil)
-	if status != 200 || !strings.Contains(string(raw), `"status":"ok"`) || !strings.Contains(string(raw), `"version":"0.8.0"`) {
+	if status != 200 || !strings.Contains(string(raw), `"status":"ok"`) || !strings.Contains(string(raw), `"version":"0.9.3"`) {
 		t.Fatalf("health: %d %s", status, raw)
 	}
 	status, raw = s.rawCall(t, ts, "GET", "/api/v1/lobby", "", nil)
@@ -407,7 +407,7 @@ func TestWebSocketPushAndAuth(t *testing.T) {
 		t.Fatalf("ws read initial: %v", err)
 	}
 	st := decodeState(t, msg)
-	if st.Type != "state" || st.Version != "0.8.0" || st.Online < 1 {
+	if st.Type != "state" || st.Version != "0.9.3" || st.Online < 1 {
 		t.Fatalf("ws initial state: %+v", st)
 	}
 	// Trigger a change over REST; hub should push a fresh state to the socket.

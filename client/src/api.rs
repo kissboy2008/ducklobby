@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::time::Duration;
 
-pub const APP_VERSION: &str = "0.9.2";
+pub const APP_VERSION: &str = "0.9.3";
 pub const DEFAULT_SERVER: &str = "https://lianji.icloud325.cn:18443";
 
 #[derive(Clone, Debug)]

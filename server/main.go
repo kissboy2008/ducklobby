@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-const Version = "0.8.0"
+const Version = "0.9.3"
 
 type Config struct {
 	Listen        string

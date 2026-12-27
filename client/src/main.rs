@@ -1524,7 +1524,8 @@ impl LobbyApp {
                                         }
                                         for m in &st.hall_chat {
                                             ui.horizontal_wrapped(|ui| {
-                                                ui.label(RichText::new(format!("{}", m.sender)).color(TEAL).strong());
+                                                ui.label(RichText::new(format!("[{}]", format_chat_time(&m.created_at))).size(11.5).color(MUTED));
+                                                ui.label(RichText::new(&m.sender).color(TEAL).strong());
                                                 ui.label(RichText::new("·").color(BORDER));
                                                 ui.label(RichText::new(&m.text).color(TEXT));
                                             });
@@ -2355,6 +2356,7 @@ impl LobbyApp {
                             }
                             for m in &room.chat {
                                 ui.horizontal_wrapped(|ui| {
+                                    ui.label(RichText::new(format!("[{}]", format_chat_time(&m.created_at))).size(11.5).color(MUTED));
                                     ui.label(RichText::new(format!("{}:", m.sender)).color(TEAL).strong());
                                     ui.label(RichText::new(&m.text).color(TEXT));
                                 });
@@ -2444,6 +2446,75 @@ fn role_label(role: i64) -> &'static str {
         99 => "观战（-netplay 99）",
         _ => "未知",
     }
+}
+
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let y = year - if month <= 2 { 1 } else { 0 };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = month + if month > 2 { -3 } else { 9 };
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146097 + doe - 719468
+}
+
+/// Parses the RFC3339 timestamp emitted by Go into Unix seconds, including a
+/// fractional part and explicit numeric timezone offset when present.
+fn parse_rfc3339_seconds(s: &str) -> Option<i64> {
+    let b = s.as_bytes();
+    if b.len() < 19 || b[4] != b'-' || b[7] != b'-' || (b[10] != b'T' && b[10] != b't') || b[13] != b':' || b[16] != b':' {
+        return None;
+    }
+    let num = |a: usize, z: usize| -> Option<i64> { s.get(a..z)?.parse::<i64>().ok() };
+    let (year, month, day) = (num(0, 4)?, num(5, 7)?, num(8, 10)?);
+    let (hour, minute, second) = (num(11, 13)?, num(14, 16)?, num(17, 19)?);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 23 || minute > 59 || second > 60 {
+        return None;
+    }
+    let mut epoch = days_from_civil(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second;
+    let mut i = 19;
+    if b.get(i) == Some(&b'.') {
+        i += 1;
+        while i < b.len() && b[i].is_ascii_digit() {
+            i += 1;
+        }
+    }
+    if i < b.len() {
+        match b[i] {
+            b'Z' | b'z' => {}
+            b'+' | b'-' => {
+                let sign = if b[i] == b'+' { 1 } else { -1 };
+                let (oh, om) = (num(i + 1, i + 3)?, num(i + 4, i + 6)?);
+                if b.get(i + 3) != Some(&b':') || oh > 23 || om > 59 {
+                    return None;
+                }
+                epoch -= sign * (oh * 3600 + om * 60);
+            }
+            _ => return None,
+        }
+    }
+    Some(epoch)
+}
+
+/// Formats a server UTC RFC3339 chat timestamp in the player's Windows local
+/// timezone as HH:MM:SS. Falls back to the UTC clock field if parsing fails.
+fn format_chat_time(rfc3339: &str) -> String {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::Foundation::{FILETIME, SYSTEMTIME};
+        use windows_sys::Win32::System::Time::{FileTimeToSystemTime, SystemTimeToTzSpecificLocalTime};
+        if let Some(epoch) = parse_rfc3339_seconds(rfc3339) {
+            let ticks = ((epoch + 11_644_473_600).max(0) as u64).saturating_mul(10_000_000);
+            let file_time = FILETIME { dwLowDateTime: ticks as u32, dwHighDateTime: (ticks >> 32) as u32 };
+            let mut utc: SYSTEMTIME = unsafe { std::mem::zeroed() };
+            let mut local: SYSTEMTIME = unsafe { std::mem::zeroed() };
+            let ok = unsafe { FileTimeToSystemTime(&file_time, &mut utc) };
+            if ok != 0 && unsafe { SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut local) } != 0 {
+                return format!("{:02}:{:02}:{:02}", local.wHour, local.wMinute, local.wSecond);
+            }
+        }
+    }
+    rfc3339.get(11..19).unwrap_or("--:--:--").to_string()
 }
 
 fn game_menu_label(serial: &str, name: &str) -> String {
@@ -2685,5 +2756,25 @@ mod launcher_config_tests {
         assert!(Path::new(&abs).is_absolute());
         assert_eq!(resolve_duckstation_exe_at(&abs, &launcher_b).unwrap(), canonical_clean(&ext_exe));
         let _ = fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(test)]
+mod chat_time_tests {
+    use super::*;
+
+    #[test]
+    fn parses_utc_and_offset_rfc3339_to_same_instant() {
+        assert_eq!(parse_rfc3339_seconds("1970-01-01T00:00:00Z"), Some(0));
+        let utc = parse_rfc3339_seconds("2026-12-27T10:30:45.123456789Z").unwrap();
+        let plus8 = parse_rfc3339_seconds("2026-12-27T18:30:45+08:00").unwrap();
+        assert_eq!(utc, plus8);
+        assert_eq!(parse_rfc3339_seconds("not-a-time"), None);
+        let label = format_chat_time("2026-12-27T10:30:45.123456789Z");
+        assert_eq!(label.len(), 8);
+        assert_eq!(&label[2..3], ":");
+        assert_eq!(&label[5..6], ":");
+        assert!(label.chars().filter(|c| *c != ':').all(|c| c.is_ascii_digit()));
+        assert_eq!(format_chat_time("invalid"), "--:--:--");
     }
 }

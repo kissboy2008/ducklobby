@@ -582,7 +582,7 @@ func (l *Lobby) SetReady(u *User, code string, ready bool) (*RoomView, *APIError
 }
 
 func (l *Lobby) checkChatRateLocked(userID int64, now time.Time) bool {
-	if last, ok := l.lastChat[userID]; ok && now.Sub(last) < 250*time.Millisecond {
+	if last, ok := l.lastChat[userID]; ok && now.Sub(last) < time.Second {
 		return false
 	}
 	l.lastChat[userID] = now
@@ -598,7 +598,7 @@ func (l *Lobby) HallChatSend(u *User, text string) *APIError {
 	now := l.now()
 	if !l.checkChatRateLocked(u.ID, now) {
 		l.mu.Unlock()
-		return apiErr(429, "CHAT_TOO_FAST", "发言太快，缓一下")
+		return apiErr(429, "CHAT_TOO_FAST", "发言太快：1 秒只能发送 1 句")
 	}
 	l.msgSeq++
 	l.hallChat = append(l.hallChat, ChatMessage{ID: l.msgSeq, Scope: "hall", SenderID: u.ID, Sender: u.Nickname, Text: txt, CreatedAt: now})
@@ -635,7 +635,7 @@ func (l *Lobby) RoomChatSend(u *User, code, text string) *APIError {
 	now := l.now()
 	if !l.checkChatRateLocked(u.ID, now) {
 		l.mu.Unlock()
-		return apiErr(429, "CHAT_TOO_FAST", "发言太快，缓一下")
+		return apiErr(429, "CHAT_TOO_FAST", "发言太快：1 秒只能发送 1 句")
 	}
 	l.msgSeq++
 	r.Messages = append(r.Messages, ChatMessage{ID: l.msgSeq, Scope: "room", SenderID: u.ID, Sender: me.GameName, Text: txt, CreatedAt: now})
