@@ -2667,10 +2667,12 @@ fn main() -> eframe::Result<()> {
     };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            // Initial logical estimate near the target; the native sizer below
-            // then forces the actual outer window to 1700x1300 physical pixels.
+            // Default launch size: the native sizer below sets the actual outer
+            // window to 1700x1300 physical pixels once, then the user is free
+            // to drag-resize/maximize the window like a normal desktop app.
             .with_inner_size([1120.0, 840.0])
-            .with_resizable(false)
+            .with_min_inner_size([1000.0, 680.0])
+            .with_resizable(true)
             .with_clamp_size_to_monitor_size(false)
             .with_icon(Arc::new(app_icon))
             .with_title(window_title.clone()),

@@ -1,6 +1,6 @@
 [package]
 name = "ducklobby"
-version = "0.9.3"
+version = "0.9.4"
 edition = "2021"
 description = "怀旧联机大厅 —— DuckStation 局域网风格联机客户端"
 license = "MIT"
