@@ -1756,6 +1756,26 @@ impl LobbyApp {
                                                 self.create_delay += 1;
                                             }
                                         });
+                                    })
+                                    .response
+                                    .on_hover_ui(|ui| {
+                                        ui.set_max_width(760.0);
+                                        egui::Grid::new("input_delay_help_grid")
+                                            .num_columns(3)
+                                            .spacing([18.0, 9.0])
+                                            .show(ui, |ui| {
+                                                for (frames, effect, usage) in [
+                                                    ("0 帧", "不主动增加输入延迟", "同局域网、有线直连、网络非常稳；想追求最直接手感时用。网络稍差会更容易回滚"),
+                                                    ("1 帧", "输入晚约 16.7 ms（NTSC）", "默认首选。正常有线 P2P 直连、延迟不高且稳定；足球、格斗、动作游戏都合适，手感还算跟手"),
+                                                    ("2 帧", "输入晚约 33.3 ms（NTSC）", "直连但偶有抖动、WiFi、EasyTier 走中转，或者 1 帧仍有明显回滚卡顿。4-4-2 这类体育游戏通常能接受"),
+                                                    ("3～4 帧", "约 50～66.7 ms", "网络延迟高且不稳定时的折中；手感明显变慢，格斗/动作类要谨慎"),
+                                                ] {
+                                                    ui.label(RichText::new(frames).size(13.0).strong().color(GOLD));
+                                                    ui.label(RichText::new(effect).size(13.0).strong().color(TEXT));
+                                                    ui.add(egui::Label::new(RichText::new(usage).size(12.5).color(MUTED)).wrap());
+                                                    ui.end_row();
+                                                }
+                                            });
                                     });
                                     ui.add_space(18.0);
                                     ui.vertical(|ui| {
@@ -1764,7 +1784,7 @@ impl LobbyApp {
                                             if ui.selectable_label(self.create_mode == "p2p", "直连 P2P").clicked() {
                                                 self.create_mode = "p2p".into();
                                             }
-                                            if ui.selectable_label(self.create_mode == "relay", "中转 Relay").clicked() {
+                                            if ui.selectable_label(self.create_mode == "relay", "服务器中转").clicked() {
                                                 self.create_mode = "relay".into();
                                             }
                                         });
@@ -1928,7 +1948,7 @@ impl LobbyApp {
                                                                 if title.clicked() {
                                                                     self.selected_room = Some(room.code.clone());
                                                                 }
-                                                                let mode = if room.mode == "relay" { "中转 Relay" } else { "直连 P2P" };
+                                                            let mode = if room.mode == "relay" { "服务器中转" } else { "直连 P2P" };
                                                                 let extra = if room.spectators > 0 { format!("  ·  观战 {}", room.spectators) } else { String::new() };
                                                                 ui.add(
                                                                     egui::Label::new(
@@ -2001,7 +2021,7 @@ impl LobbyApp {
                 ui.set_width(390.0);
                 if let Some(r) = &room {
                     ui.label(RichText::new(format!("{}  {}", r.code, r.name)).size(19.0).strong().color(GOLD));
-                    ui.label(RichText::new(format!("{}  ·  {}  ·  {}/{} 玩家  ·  延迟 {} 帧", r.game_serial, if r.mode == "relay" { "中转" } else { "直连" }, r.players, r.max_players, r.input_delay)).size(12.0).color(MUTED));
+                                        ui.label(RichText::new(format!("{}  ·  {}  ·  {}/{} 玩家  ·  延迟 {} 帧", r.game_serial, if r.mode == "relay" { "服务器中转" } else { "直连" }, r.players, r.max_players, r.input_delay)).size(12.0).color(MUTED));
                     ui.add_space(10.0);
                     ui.add(TextEdit::singleline(&mut self.cfg.room_password).desired_width(f32::INFINITY).hint_text("主/副/观战共用的密码"));
                     ui.add_space(6.0);
@@ -2068,7 +2088,7 @@ impl LobbyApp {
                     ui.label(RichText::new(st).color(color).strong());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.add_space(12.0);
-                        ui.label(RichText::new(format!("{}/{} 玩家 · {} 观战 · {} · 延迟 {} 帧", room.summary.players, room.summary.max_players, room.summary.spectators, if room.summary.mode == "relay" { "中转 Relay" } else { "直连 P2P" }, room.summary.input_delay)).size(13.0).color(MUTED));
+                    ui.label(RichText::new(format!("{}/{} 玩家 · {} 观战 · {} · 延迟 {} 帧", room.summary.players, room.summary.max_players, room.summary.spectators, if room.summary.mode == "relay" { "服务器中转" } else { "直连 P2P" }, room.summary.input_delay)).size(13.0).color(MUTED));
                     });
                 });
                 ui.add_space(4.0);
@@ -2569,6 +2589,11 @@ fn main() -> eframe::Result<()> {
     // requested 1700x1300 is a physical screenshot/window pixel size, so after
     // the native window exists set its real outer rectangle in physical pixels.
     spawn_physical_window_sizer(&window_title, 1700, 1300);
+    let app_icon = egui::IconData {
+        rgba: include_bytes!("../assets/app-icon-256.rgba").to_vec(),
+        width: 256,
+        height: 256,
+    };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             // Initial logical estimate near the target; the native sizer below
@@ -2576,6 +2601,7 @@ fn main() -> eframe::Result<()> {
             .with_inner_size([1120.0, 840.0])
             .with_resizable(false)
             .with_clamp_size_to_monitor_size(false)
+            .with_icon(Arc::new(app_icon))
             .with_title(window_title.clone()),
         ..Default::default()
     };

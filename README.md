@@ -1,8 +1,8 @@
-# PS游戏联机大厅（DuckLobby）v0.9.1
+# PS游戏联机大厅（DuckLobby）v0.9.2
 
 一个面向 PS1 联机对战的 Windows 桌面大厅原型：Rust/egui 客户端 + Go 后端。玩家自备 DuckStation 与游戏镜像，大厅负责账号、房间、聊天、联机启动单和房主直传发现。
 
-> 本仓库是 **v0.9.1 纯源码快照**。不包含 EasyTier、DuckStation、游戏 ROM、已编译发布包或任何服务器部署凭据。
+> 本仓库是 **v0.9.2 纯源码快照**。不包含 EasyTier、DuckStation、游戏 ROM、已编译发布包或任何服务器部署凭据。
 
 ## 功能
 
@@ -13,7 +13,8 @@
 - **无在线 ROM 下载**：服务器清单只保留客户端自身更新，不含游戏下载。
 - **首次游戏设置**：登录/注册页右侧“游戏设置”，首次必须选择实际存在的 `duckstation.exe`（任意目录）；`roms` 由其父目录确定。
 - **配置文件跟随 exe**：`config.json` 保存在 `启动大厅.exe` 同层。包内 DuckStation 保存相对路径，外部 DuckStation 保存绝对路径；仅移动 exe 而没带配置会强制重新设置并登入。
-- **Neon Arcade UI**：深靛蓝 + 电光紫 + 玫红行动色 + 青色状态点；两块等宽等高主卡、底部公共聊天、圆角控件。
+- **Neon Arcade UI**：深靛蓝 + 电光紫 + 玫红行动色 + 青色状态点；两块等宽等高主卡、底部公共聊天、圆角控件；输入延迟控件悬停显示 0/1/2/3–4 帧实测含义与适用网络；中继模式界面统一显示“服务器中转”。
+- **程序图标**：使用 CityPNG PlayStation 3D Logo（用户指定素材）生成透明背景多尺寸 Windows ICO，同时写入 exe 资源并设置运行时窗口图标。
 
 ## 目录
 
@@ -25,7 +26,7 @@ client/        Rust 客户端（eframe/egui 0.31.1，glow）
   src/romtransfer.rs 房主只读 TCP 分享 / 客人续传与 SHA-256
   src/downloads.rs   启动器更新下载（Range、进度、校验）
   src/vpn.rs         EasyTier 进程与虚拟 IP 自动探测
-  assets/            NotoSansSC 字体
+  assets/            NotoSansSC 字体、app-icon.ico / app-icon-256.rgba / app-icon.rc
 server/        Go 后端（标准库 + gorilla/websocket + SQLite）
   lobby.go           房间/成员/启动单/ROM元数据/直传端点
   hub.go             WebSocket 在线状态
@@ -85,5 +86,6 @@ go build -trimpath -ldflags '-s -w' -o lianji-server .
 
 ## 版本
 
+- `v0.9.2`：增加输入延迟悬停说明、将“中转 Relay”改为“服务器中转”、增加应用与窗口图标。
 - `v0.9.1`：登录/游戏设置精简提示；配置跟随 exe；自备 ROM 下拉；房主直传；Neon Arcade UI。
 - 完整更新历史与验证记录仅在发布归档中，不随本源码仓库存放。
