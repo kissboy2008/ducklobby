@@ -1,0 +1,27 @@
+# Build output and local caches
+/client/target/
+/dist/
+/server/data/
+/dev-data/
+*.db-shm
+*.db-wal
+*.log
+*.log.tmp
+
+# Runtime secrets, user config and release bundles
+/config.json
+/duckstation/
+/easytier/
+*.zip
+*.pem
+*.key
+*.p12
+*.pfx
+.env
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
